@@ -66,7 +66,7 @@ The independent script (`own_check.py`, no bop_toolkit code) gives the same MSSD
 [demo] RESULT: FAIL (tolerance 0.040)
 ```
 
-The cause of the gap with ground-truth masks was not found. The encoded masks decode to the BOP masks with the authors' function.
+The cause of the gap with ground-truth masks was not found in this first replication (later: probably the kind of mask, see "Test of this branch"). The encoded masks decode to the BOP masks with the authors' function.
 Untested candidates: the paper does not say whether its ground-truth masks are the visible or the full silhouettes (visible used
 here), and the authors' own templates and the code version behind the paper are unknown.
 
