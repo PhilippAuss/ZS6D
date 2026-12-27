@@ -73,7 +73,7 @@ here), and the authors' own templates and the code version behind the paper are 
 ## How to reproduce
 
 ```
-git clone -b osrr-replication https://github.com/OpenSourceRoboticsRepos/PhilippAuss__ZS6D.git
+git clone -b osrr-docker https://github.com/OpenSourceRoboticsRepos/PhilippAuss__ZS6D.git
 cd PhilippAuss__ZS6D
 docker build -f docker/Dockerfile.demo -t zs6d-lmo:demo .
 docker build -f docker/Dockerfile.render -t zs6d-lmo:render docker
@@ -102,20 +102,24 @@ MSSD and MSPD were recomputed from the two result files with separate code: equa
 ## Test of this branch
 
 Second computer, 2026-12-27, NVIDIA RTX 3090, 3 CPU cores. Everything was repeated from the start, also the download (`data` step) and the
-rendering (8 to 10 min). The evaluation takes about 40 min per mask set on this shared computer, almost all of it CPU time.
+rendering (8 to 10 min). The evaluation takes 20 to 40 min per mask set on this shared computer, almost all of it CPU time.
 
 | LM-O, 1445 targets | AR, first computer | AR here | VSD | MSSD | MSPD | paper AR | criterion |
 |---|---|---|---|---|---|---|---|
 | shipped masks | 0.2890 | 0.2836 | 0.1866 | 0.2423 | 0.4220 | 0.298 | 0.030: met |
 | ground-truth masks, visible part (`mask_visib`) | 0.4251 | 0.4219 | 0.3004 | 0.3558 | 0.6096 | 0.527 | 0.040: **not met** |
 | ground-truth masks, whole silhouette (`mask`) | - | 0.5190 | 0.3723 | 0.4490 | 0.7356 | 0.527 | extra run, none |
+| whole silhouettes, second run (final test) | - | 0.5160 | 0.3735 | 0.4487 | 0.7258 | 0.527 | extra run, none |
 
+- **Final test, from a fresh clone of the branch**: both images built, installation check OK, then `render` (check of the existing images), `prepare`, `full` and
+  `score`; the downloaded data and the rendered images of the first run were reused.
 - **Extra run with the whole silhouettes.** Added after the first replication had failed the second criterion; the criterion stays as it was, and the
   demo still ends with FAIL for the visible masks. The expectation was written down before the run: between 0.45 and 0.53, and "probably the masks
-  of the paper" if within 0.040 of 0.527. The difference is 0.008. An indication in the repository: every entry of the shipped T-LESS annotations has
+  of the paper" if within 0.040 of 0.527. The differences are 0.008 and 0.011. An indication in the repository: every entry of the shipped T-LESS annotations has
   a field `mask_gt` with a path in the BOP folder `mask` (whole silhouettes). The LM-O and YCB-V files have no such field, so for LM-O this is not proven.
 - **Spread.** The two computers differ by 0.005 (shipped masks) and 0.003 (visible masks). This contains the unseeded k-means and RANSAC,
-  the GPU, and a new rendering of the templates.
+  the GPU, and a new rendering of the templates. Two runs with the whole silhouettes on this computer,
+  with the same templates, differ by 0.003.
 - **Crops at the image border.** `make_quadratic_crop` divides the padding equally between both sides, but returns the offset of a crop that is
   padded only outside the image. With an object at the left border, box 40 x 100 px, a point at x = 20 is recovered at x = 5; the same
   on the other three sides. Inside the image the function is exact. With the corrected padding (`docker/suggested_fixes.patch`) all five cases are exact.
