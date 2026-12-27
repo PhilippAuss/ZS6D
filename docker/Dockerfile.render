@@ -1,0 +1,13 @@
+# BlenderProc 2.6.2 (version of haberger/ZS6D_template_rendering) for the LM-O templates. Build and use: see Dockerfile.demo.
+FROM python:3.10-slim-bookworm
+RUN apt-get update && apt-get install -y --no-install-recommends git xz-utils \
+        libgl1 libxi6 libxrender1 libxxf86vm1 libxfixes3 libxkbcommon0 libsm6 libice6 libgomp1 libegl1 libglib2.0-0 libxext6 \
+    && rm -rf /var/lib/apt/lists/*
+RUN pip install --no-cache-dir "setuptools<70" blenderproc==2.6.2
+COPY render_templates.py /render/render_templates.py
+# Fetches Blender 3.3.1 and the Python packages of BlenderProc once, at build time.
+RUN blenderproc run --blender-install-path /opt/blender /render/render_templates.py --warmup && chmod -R a+rwX /opt/blender
+RUN useradd -m demo
+ENV HOME=/tmp
+USER demo
+CMD ["blenderproc", "run", "--blender-install-path", "/opt/blender", "/render/render_templates.py", "--help"]
