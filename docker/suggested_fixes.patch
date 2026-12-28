@@ -1,0 +1,81 @@
+diff --git a/.gitmodules b/.gitmodules
+index bb31ecb..c1818a9 100644
+--- a/.gitmodules
++++ b/.gitmodules
+@@ -1,6 +1,6 @@
+ [submodule "external/kmeans_pytorch"]
+ 	path = external/kmeans_pytorch
+-	url = git@github.com:subhadarship/kmeans_pytorch.git
++	url = https://github.com/subhadarship/kmeans_pytorch.git
+ 
+ [submodule "bop_toolkit"]
+ 	path = bop_toolkit
+diff --git a/README.md b/README.md
+index b2a9af2..7abae43 100644
+--- a/README.md
++++ b/README.md
+@@ -28,7 +28,7 @@ pip install tqdm==4.65.0
+ pip install timm==0.9.16
+ pip install matplotlib==3.8.3
+ pip install scikit-learn==1.4.1.post1
+-pip install opencv-python==4.9.0
++pip install opencv-python==4.9.0.80
+ pip install git+https://github.com/lucasb-eyer/pydensecrf.git@dd070546eda51e21ab772ee6f14807c7f5b1548b
+ pip install transforms3d==0.4.1
+ pip install pillow==9.4.0
+diff --git a/environment.yml b/environment.yml
+index 6030d3d..62b52c7 100644
+--- a/environment.yml
++++ b/environment.yml
+@@ -16,7 +16,7 @@ dependencies:
+     - timm==0.9.16
+     - matplotlib==3.8.3
+     - scikit-learn==1.4.1.post1
+-    - opencv-python==4.9.0
++    - opencv-python==4.9.0.80
+     - git+https://github.com/lucasb-eyer/pydensecrf.git@dd070546eda51e21ab772ee6f14807c7f5b1548b
+     - transforms3d==0.4.1
+     - pillow==9.4.0
+diff --git a/evaluate_zs6d_bop.py b/evaluate_zs6d_bop.py
+index 1386e8a..0c9646c 100644
+--- a/evaluate_zs6d_bop.py
++++ b/evaluate_zs6d_bop.py
+@@ -83,7 +83,7 @@ if __name__=="__main__":
+     
+     print("Processing input images:")
+     for all_id, img_labels in tqdm(data_gt.items()):
+-        scene_id = all_id.split("_")[0]
++        scene_id = img_labels[0]['scene_id']
+         img_id = all_id.split("_")[-1]
+         
+         # get data and crops for a single image
+diff --git a/pose_utils/img_utils.py b/pose_utils/img_utils.py
+index d5a9658..c8022e9 100644
+--- a/pose_utils/img_utils.py
++++ b/pose_utils/img_utils.py
+@@ -24,21 +24,10 @@ def make_quadratic_crop(image, bbox):
+ 
+         # If the crop goes beyond the image boundaries, crop first and add a border using cv2.copyMakeBorder to make the crop quadratic
+         crop = image[max(crop_y, 0):min(crop_y+crop_size, image.shape[0]), max(crop_x, 0):min(crop_x+crop_size, image.shape[1])]
+-        border_size = max(crop_size - crop.shape[1], crop_size - crop.shape[0])
+-        border_size = max(0, border_size)  # Make sure the border size is not negative
+-        
+-        
+-        if crop_x < 0 or crop_x + crop_size > image.shape[1]:
+-            left = border_size // 2
+-            right = border_size - left
+-            crop = cv2.copyMakeBorder(crop, 0, 0, left, right, cv2.BORDER_REPLICATE)
+-        elif crop_y < 0 or crop_y + crop_size > image.shape[0]:
+-            top = border_size // 2
+-            bottom = border_size - top
+-            crop = cv2.copyMakeBorder(crop, top, bottom, 0, 0, cv2.BORDER_REPLICATE)
+-        else:
+-            print("Something went wrong during rectifying crop")
+-            return None
++        top, left = max(-crop_y, 0), max(-crop_x, 0)
++        bottom = crop_size - top - crop.shape[0]
++        right = crop_size - left - crop.shape[1]
++        crop = cv2.copyMakeBorder(crop, top, bottom, left, right, cv2.BORDER_REPLICATE)
+ 
+     else:
+         # If the crop is within the image boundaries, just crop the image

@@ -1,0 +1,35 @@
+# ZS6D (ICRA 2024) - headless evaluation on LM-O (BOP'19 list), without ROS.
+# Build (from the repository root):
+#   docker build -f docker/Dockerfile.demo   -t zs6d-lmo:demo .
+#   docker build -f docker/Dockerfile.render -t zs6d-lmo:render docker
+# Run everything (download, template rendering, inference, BOP scores):
+#   bash docker/run_lmo.sh <work dir>
+# The upstream Dockerfile (ROS Noetic wrapper) is left as it is.
+FROM pytorch/pytorch:2.0.1-cuda11.7-cudnn8-runtime
+
+RUN apt-get update && apt-get install -y --no-install-recommends \
+        git xvfb xauth libgl1 libgl1-mesa-dri libglu1-mesa libegl1 libegl-mesa0 libgles2 libglib2.0-0 libsm6 libxext6 libxrender1 libfontconfig1 fontconfig \
+    && rm -rf /var/lib/apt/lists/*
+
+# README versions, except: numpy 1.23.5 (bop_toolkit uses np.float etc.), pyglet 1.5.27 (window backend of vispy under Xvfb).
+RUN pip install --no-cache-dir numpy==1.23.5 scipy==1.10.1 timm==0.9.16 matplotlib==3.7.5 scikit-learn==1.4.1.post1 \
+        opencv-python-headless==4.9.0.80 transforms3d==0.4.1 pillow==9.4.0 plyfile==1.0.3 trimesh==4.1.4 \
+        imageio==2.34.0 pypng==0.20220715.0 numba==0.59.0 vispy==0.12.2 pyopengl==3.1.6 pyglet==1.5.27 tqdm==4.65.0
+
+COPY . /code
+# Submodules at the commits recorded upstream (kmeans_pytorch is an ssh URL there).
+RUN rm -rf /code/bop_toolkit /code/external/kmeans_pytorch \
+    && git clone -q https://github.com/thodan/bop_toolkit.git /code/bop_toolkit \
+    && git -C /code/bop_toolkit checkout -q ff0e957d8f0b836884b3e7c188a8fdae69d4d09d \
+    && git clone -q https://github.com/subhadarship/kmeans_pytorch.git /code/external/kmeans_pytorch \
+    && git -C /code/external/kmeans_pytorch checkout -q f7f36bd1cb4e3a761d73d584866d0a9c6b4d2805
+
+# Public DINO ViT-S/8 weights, so that the runs need no network.
+ENV TORCH_HOME=/opt/torch
+RUN python -c "import torch; torch.hub.load('facebookresearch/dino:main', 'dino_vits8')" && chmod -R a+rX /opt/torch
+
+RUN useradd -m demo && mkdir /out && chown demo /out
+ENV PYTHONPATH=/code:/code/bop_toolkit HOME=/tmp PYTHONUNBUFFERED=1
+WORKDIR /out
+USER demo
+CMD ["python", "/code/docker/check_install.py"]
